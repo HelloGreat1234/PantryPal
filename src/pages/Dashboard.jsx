@@ -1,4 +1,56 @@
+import { useEffect, useMemo, useState } from 'react';
+import ScanList from '../components/ScanAdd/ScanList';
+
 const Dashboard = () => {
+  const [scanlist, setScanList] = useState([]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('scanlist');
+    if (saved) {
+      try {
+        setScanList(JSON.parse(saved));
+      } catch (e) {
+        setScanList([]);
+      }
+    }
+  }, []);
+
+  const aggregatedItems = useMemo(() => {
+    const map = new Map();
+
+    scanlist.forEach((scan) => {
+      scan.items?.forEach((item) => {
+        if (!item) return;
+        const key = item.sku || item.name?.toLowerCase() || item.name;
+        if (!key) return;
+
+        const existing = map.get(key) || {
+          sku: item.sku || '',
+          name: item.name || 'Unknown Item',
+          quantity: 0,
+          total: 0,
+          count: 0,
+        };
+
+        existing.quantity += Number(item.quantity || 0);
+        existing.total += Number(item.total || 0);
+        existing.count += 1;
+        map.set(key, existing);
+      });
+    });
+
+    return Array.from(map.values());
+  }, [scanlist]);
+
+  const totalUnits = aggregatedItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
+
+  const formatCurrency = (value) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 2,
+    }).format(value);
+
   return (
     <div className="bg-[#050505] text-on-surface font-body-base min-h-screen pb-32">
       <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 h-16 bg-[#050505]/80 backdrop-blur-xl border-b border-zinc-800/50">
@@ -16,23 +68,15 @@ const Dashboard = () => {
       <main className="pt-20 px-4 space-y-6">
         <section className="relative overflow-hidden rounded-xl border-t-2 border-primary bg-surface-container-low p-4 shadow-[0_4px_20px_rgba(34,197,94,0.1)]">
           <div className="absolute top-0 right-0 p-2 opacity-10">
-            <span className="material-symbols-outlined text-6xl">running_with_errors</span>
+            <span className="material-symbols-outlined text-6xl">inventory_2</span>
           </div>
           <div className="relative z-10">
-            <h2 className="font-headline-md text-body-base text-primary mb-1">Expiring Soon</h2>
-            <p className="font-body-sm text-on-surface-variant">3 items need your attention before they go to waste.</p>
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <div className="flex-shrink-0 flex items-center gap-2 bg-surface-container-high rounded-lg px-3 py-2 border border-outline-variant">
-                <span className="material-symbols-outlined text-error text-body-sm">alarm</span>
-                <span className="font-label-caps text-on-surface">Milk</span>
-                <span className="font-body-sm text-error">1d</span>
-              </div>
-              <div className="flex-shrink-0 flex items-center gap-2 bg-surface-container-high rounded-lg px-3 py-2 border border-outline-variant">
-                <span className="material-symbols-outlined text-error text-body-sm">alarm</span>
-                <span className="font-label-caps text-on-surface">Spinach</span>
-                <span className="font-body-sm text-error">2d</span>
-              </div>
-            </div>
+            <h2 className="font-headline-md text-body-base text-primary mb-1">Pantry Summary</h2>
+            <p className="font-body-sm text-on-surface-variant">
+              {scanlist.length > 0
+                ? `You have ${aggregatedItems.length} unique item${aggregatedItems.length === 1 ? '' : 's'} across ${scanlist.length} saved scan${scanlist.length === 1 ? '' : 's'}, totaling ${totalUnits} unit${totalUnits === 1 ? '' : 's'}.`
+                : 'No scanned items found yet. Upload a receipt to populate your dashboard.'}
+            </p>
           </div>
         </section>
 
@@ -75,40 +119,40 @@ const Dashboard = () => {
 
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-headline-md text-lg text-on-surface">Curret Scanned Items</h3>
-            <span className="font-label-caps text-primary">5 items</span>
+            <h3 className="font-headline-md text-lg text-on-surface">Aggregated Pantry Items</h3>
+            <span className="font-label-caps text-primary">{aggregatedItems.length} item{aggregatedItems.length === 1 ? '' : 's'}</span>
           </div>
           <div className="space-y-3">
-            <div className="glass-card rounded-xl p-4 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border border-outline-variant">
-                <img alt="Greek Yogurt" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB64sTskC4_Kke5Jgn76ZBazqrNxTOgKLFz9ZSC2GQXJEARbCF--Z2KxkyXIVjGCDJl7aM4fz3L0B6k7t1uhEjmFfgO6CWaJqgz8zWVG7OcXO5GD83_Ru9wkUbB-XBmQZBMItOGiq8Vtok2-3iW_I3dLD5yzYXOIaHDT5VyHv8NLzzYwdDqzwoMMafzsq4PDlOcZxMuHSk3Ug_Ma7CVmX4Y419feDjC8xCPFPkGxmbWkQC8wZ4NFb4ssqMy_apibDcSF93bQoshq4gF"/>
+            {aggregatedItems.length === 0 ? (
+              <div className="glass-card rounded-xl p-6 bg-surface-container-low border border-outline-variant text-center text-on-surface-variant">
+                No scanned items available yet. Upload a receipt to build your pantry inventory.
               </div>
-              <div className="flex-grow">
-                <h4 className="font-label-caps text-on-surface">Greek Yogurt</h4>
-                <p className="font-body-sm text-on-surface-variant">Low fat, 1kg</p>
-                <div className="mt-2 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div className="h-full bg-secondary-container w-[85%]"></div>
+            ) : (
+              aggregatedItems.map((item) => (
+                <div key={`${item.sku}-${item.name}`} className="glass-card rounded-xl p-4 bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h4 className="font-semibold text-on-surface">{item.name}</h4>
+                      {item.sku && <p className="text-[11px] uppercase tracking-[0.18em] text-on-surface-variant mt-1">SKU: {item.sku}</p>}
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-primary">{item.quantity}</p>
+                      <p className="text-[11px] text-on-surface-variant">Total units</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-sm text-on-surface-variant">
+                    <div className="rounded-xl bg-[#121212] p-3">
+                      <p className="text-xs uppercase tracking-[0.18em]">Appeared in</p>
+                      <p className="font-medium text-on-surface mt-1">{item.count} scan{item.count === 1 ? '' : 's'}</p>
+                    </div>
+                    <div className="rounded-xl bg-[#121212] p-3">
+                      <p className="text-xs uppercase tracking-[0.18em]">Total spent</p>
+                      <p className="font-medium text-on-surface mt-1">{formatCurrency(item.total)}</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="text-right">
-                <span className="font-metric-xl text-lg text-primary">85%</span>
-              </div>
-            </div>
-            <div className="glass-card rounded-xl p-4 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border border-outline-variant">
-                <img alt="Organic Eggs" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUOCy3hGGoSkRplRFbc81qhblt9iPYHD856CiGQ97ezFSLNnzCGNZnf1l_s767BqteAD8LhCNyF_bB89irCKjUH3HbENT8hQgtNk3e3ImOTf7mAze-so0RC-MpRdeybJ7prEqyhYfuXQbfmtwaIktKBsoU0WJWzGgnsTCPIGg2ajFgzGthgc8n_nEm0NzqC0Zzpy5a5s1DEn08ANydvBMDl-OdIiHVpUTV_XP4rAf8dV414bEi5DWuCTDEOXcocrtvJUikhJsT5zea"/>
-              </div>
-              <div className="flex-grow">
-                <h4 className="font-label-caps text-on-surface">Organic Eggs</h4>
-                <p className="font-body-sm text-on-surface-variant">Large, 12pk</p>
-                <div className="mt-2 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div className="h-full bg-secondary-container w-1/2"></div>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="font-metric-xl text-lg text-primary">50%</span>
-              </div>
-            </div>
+              ))
+            )}
           </div>
         </section>
       </main>
