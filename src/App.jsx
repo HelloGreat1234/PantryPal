@@ -24,7 +24,7 @@ const AppContent = () => {
   const location = useLocation();
 
   return (
-    <div className="App dark bg-background min-h-screen overflow-x-hidden relative">
+    <div className="App bg-background min-h-screen overflow-x-hidden relative">
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<PageTransition><Dashboard /></PageTransition>} />

@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'PantryPal',
         short_name: 'PantryPal',
         description: 'Nutrient data analysis tool and pantry dashboard',
-        theme_color: '#131313',
-        background_color: '#050505',
+        theme_color: '#fff8f4',
+        background_color: '#fff8f4',
         icons: [
           {
             src: 'pwa-192x192.png',
